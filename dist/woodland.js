@@ -2315,31 +2315,40 @@ class Woodland extends EventEmitter {
 			this.#addCorsHeaders(req, headersBatch);
 		}
 
-		this.#decorateResponse(res, req, headersBatch);
+		this.#decorateResponseBase(req, res, headersBatch);
 		this.#logger.log(
 			`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
 		);
 	}
 
 	/**
-	 * Decorates response object with methods and event handlers
-	 * @param {Object} res - HTTP response object
+	 * Decorates response object with the base methods needed for all requests
 	 * @param {Object} req - HTTP request object
+	 * @param {Object} res - HTTP response object
 	 * @param {Object} headersBatch - Headers batch to set
 	 */
-	#decorateResponse(res, req, headersBatch) {
+	#decorateResponseBase(req, res, headersBatch) {
 		res.locals = {};
 		res.error = createErrorHandler(req, res, this, this.#exposeErrorMessages);
 		res.header = res.setHeader;
-		res.json = createJsonHandler(res);
-		res.redirect = createRedirectHandler(res);
 		res.send = createSendHandler(req, res, this.#onReady.bind(this), this.#onDone.bind(this));
 		res.set = createSetHandler(res);
 		res.status = createStatusHandler(res);
+
+		res.set(headersBatch);
+	}
+
+	/**
+	 * Decorates response object with the full set of methods and event handlers
+	 * @param {Object} req - HTTP request object
+	 * @param {Object} res - HTTP response object
+	 */
+	#decorateResponse(req, res) {
+		res.json = createJsonHandler(res);
+		res.redirect = createRedirectHandler(res);
 		res.cookie = createCookieHandler(res);
 		res.clearCookie = createClearCookieHandler(res);
 
-		res.set(headersBatch);
 		res.on(EVT_CLOSE, () => this.#logger.log(this.#logger.clf(req, res), INFO));
 	}
 
@@ -2609,6 +2618,7 @@ class Woodland extends EventEmitter {
 	 * @param {string} method - Normalized HTTP method
 	 */
 	#handleAllowedRoute(req, res, method) {
+		this.#decorateResponse(req, res);
 		const result = this.#middleware.routes(req.parsed.pathname, method);
 
 		if (result.params) {
