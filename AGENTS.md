@@ -1,4 +1,4 @@
-# Woodland Development Guidelines
+# AGENTS.md
 
 Rules and principles for agents working on **this** project.
 
@@ -15,37 +15,42 @@ When updating this document, append new information or sections. Do NOT delete o
 The following are **strictly prohibited**:
 
 - Hardcoded secrets, API keys, or credentials.
+- `console.log` / `console.error` in production code (use `app.logger.log()` instead).
 - `eval()`, `exec()`, `vm.runInNewContext()` at any level.
 - `require()` with dynamic/user-controlled module paths.
 - `*` imports (`import * as x from "x"`).
+- Raw numeric or string literals in code (use constants from `constants.js`).
 - Bypassing the auth middleware.
 
 ### 1.2 Security Rules
 
 Follow the [OWASP Top 10](https://owasp.org/www-project-top-10/) for every piece of code written:
 
-- **Default Deny**: All security features default to restrictive settings (e.g., empty CORS origins)
-- **Input Validation**: Validate and sanitize all user input (headers, paths, parameters)
-- **Output Encoding**: Escape all output to prevent XSS attacks
-- **Path Traversal Protection**: Use `resolve()` + `startsWith()` for file path validation
-- **Header Injection Prevention**: Type-check header values (string or number only)
-- **Prototype Pollution Protection**: Use `Object.hasOwn()` before accessing object properties
-- **Open Redirect Prevention**: Block protocol schemes and control characters in redirects
-- **Origin Sanitization**: Use `#isSafeOrigin()` to validate Origin headers before using in CORS responses (block control chars, enforce scheme, limit length)
-- **Error Message Containment**: By default, error responses only send HTTP status text, not internal messages or stack traces
-- **Body Size Limiting**: Middleware rejects requests exceeding `bodyLimit` with 413 to prevent DoS
-- **TRACE Disabled by Default**: TRACE method disabled by default (`disableTrace: true`) to prevent XST attacks — enable with `disableTrace: false` in config
+- **Default Deny**: All security features default to restrictive settings (e.g., empty CORS origins).
+- **Input Validation**: Validate and sanitize all user input (headers, paths, parameters).
+- **Output Encoding**: Escape all output to prevent XSS attacks.
+- **Path Traversal Protection**: Use `resolve()` + boundary check for file path validation.
+- **Header Injection Prevention**: Type-check header values (string or number only).
+- **Prototype Pollution Protection**: Use `Object.hasOwn()` before accessing object properties.
+- **Open Redirect Prevention**: Block protocol schemes and control characters in redirects.
+- **Origin Sanitization**: Use `#isSafeOrigin()` to validate Origin headers before using in CORS responses (block control chars, enforce scheme, limit length).
+- **Error Message Containment**: By default, error responses only send HTTP status text, not internal messages or stack traces.
+- **Body Size Limiting**: Middleware rejects requests exceeding `bodyLimit` with 413 to prevent DoS.
+- **TRACE Disabled by Default**: TRACE method disabled by default (`disableTrace: true`) to prevent XST attacks — enable with `disableTrace: false` in config.
 
 ### 1.3 Git Operations
 
 - **Never rebase under any circumstance without explicit agreement from the user.** Never assume your decision is correct.
+- **Never amend a commit.** Use additional commits instead.
 - Never force push.
+- **Skill execution is implied authorization.** When a skill is executing — standalone or as part of a chained workflow — the skill's own directives constitute the user's authorization for the git operations it performs (staging, committing, pushing, and opening a PR on the branch it created). Do not halt to request explicit agreement for these. The prohibitions above (rebase, amend, force-push) still apply and are never implied by skill execution.
 
 ### 1.4 Core Principles
 
 - **DRY**: Extract repeated logic into functions, classes, or utilities. Reuse common logic throughout the codebase. No copy-paste code blocks greater than three lines.
 - **KISS**: Prefer simple, readable code over clever solutions.
 - **YAGNI**: Do NOT build features, abstractions, or configurations not required by the current spec. No generic "future-proof" wrappers. Ad-hoc solutions are acceptable as long as they serve a present requirement.
+- **No Unneeded Refactoring**: Do not refactor working code for style, naming, or structure unless it directly addresses a bug, improves performance, or is required by the current spec.
 - **Single Responsibility**: Each module, class, and function must have one reason to change.
 - **Open/Closed**: Extend via composition — not by modifying existing logic.
 - **Dependency Inversion**: Depend on abstractions for external services. Inject implementations.
@@ -70,7 +75,8 @@ Woodland is a high-performance HTTP framework for Node.js. This document provide
 │   ├── logger.js           # Logging utilities with configurable format/level
 │   ├── config.js           # Configuration validation using jsonschema
 │   ├── constants.js        # HTTP constants, status codes, headers
-│   └── cli.js              # CLI entry point for running the framework
+│   ├── cli.js              # CLI entry point for running the framework
+│   └── cli-utils.js        # CLI helper utilities
 ├── types/                  # TypeScript definitions for the public API
 │   └── woodland.d.ts
 ├── tests/                  # Test files
@@ -78,71 +84,62 @@ Woodland is a high-performance HTTP framework for Node.js. This document provide
 │   ├── integration/        # Integration tests
 │   └── test-files/         # Test fixtures
 ├── benchmarks/             # Performance comparison tests
+├── docs/                   # Documentation (API, OVERVIEW, CODE_STYLE_GUIDE, etc.)
+├── openspec/               # OpenSpec change proposals and specs
 └── package.json
 ```
 
 ### 2.1 Quick Commands
 
-| Command          | Purpose                        |
-|------------------|--------------------------------|
-| `npm test`       | Full test suite with lint (100% line coverage) |
-| `npm run test:watch` | Watch mode                 |
-| `npm run coverage`   | Generate coverage report   |
-| `npm run build`    | Generate dist files        |
+| Command                | Purpose                                        |
+|------------------------|------------------------------------------------|
+| `npm test`             | Full test suite with lint (100% line coverage) |
+| `npm run test:watch`   | Watch mode                                     |
+| `npm run coverage`     | Generate coverage report                       |
+| `npm run build`        | Generate dist files                            |
+| `npm run lint`         | Check linting                                  |
+| `npm run fix`          | Auto-fix lint + format issues                  |
 
 ---
 
-## 3. JavaScript/TypeScript Conventions
+## 3. JavaScript Conventions
 
 ### 3.1 Language & Tooling
 
-- **JavaScript**: ES modules (import/export)
-- **Package manager**: npm
-- **Type checking**: TypeScript definitions in `types/woodland.d.ts`
-- **Testing**: Node.js built-in test runner via npm scripts
-- **Linting**: Lint enforced via `npm test`
+- **JavaScript**: ES modules (`import`/`export`), ES2022 target.
+- **Package manager**: npm.
+- **Type checking**: TypeScript definitions in `types/woodland.d.ts`.
+- **Testing**: Node.js built-in test runner via npm scripts.
+- **Linting**: `oxlint` + `oxfmt`, enforced via `npm test` and the pre-commit hook.
 
 ### 3.2 Style
 
-- Use ES modules (import/export)
-- Private class fields with `#` prefix
-- JSDoc comments for all public APIs
-- Parameter tables in documentation with optional markers
-- Follow existing patterns in tests
-- **Use constants instead of magic strings or numbers** — define all string literals and numeric values as constants in `constants.js`
+- Use ES modules (`import`/`export`).
+- Private class fields with `#` prefix.
+- JSDoc comments for all public APIs.
+- Tabs for indentation; semicolons required; double quotes for imports, single quotes for strings.
+- Prefix unused parameters with `_`.
+- Follow existing patterns in tests.
+- **Use constants instead of magic strings or numbers** — define all string literals and numeric values as constants in `constants.js`.
 
-### 3.3 Constants Pattern
+### 3.3 Error Handling
 
-All numeric literals and string literals must use constants from `constants.js`:
+- Raise/throw typed errors; never expose internal messages or stack traces in responses.
+- Catch at the boundary (route handler / error middleware), not deep inside logic.
+- Never swallow exceptions silently.
 
-**Numeric Constants:**
-- `INT_0`, `INT_1`, `INT_2`, `INT_3`, `INT_4`, `INT_5`, `INT_8`, `INT_10`
-- `INT_NEG_1` (for -1)
-- `INT_60`, `INT_255`, `INT_1e3`, `INT_1e4`, `INT_1e6`
-- `INT_8000`, `INT_65535`
+### 3.4 Async
 
-**String Constants:**
-- `EMPTY` (empty string)
-- `SLASH`, `BACKSLASH`, `DOUBLE_SLASH`, `SLASH_BACKSLASH`
-- `COLON`, `COMMA`, `HYPHEN`, `PERIOD`, `EQUAL`
-- `FUNCTION`, `STRING`, `OBJECT`, `ARRAY`, `NUMBER`, `BOOLEAN`
+- Use `async`/`await` consistently for async operations (file serving, streaming).
+- Never mix blocking I/O in async contexts.
 
-**Examples:**
-```javascript
-// Good
-if (count === INT_0) { ... }
-for (let i = INT_0; i < length; i++) { ... }
-if (typeof fn === FUNCTION) { ... }
-const x = array[INT_0];
+### 3.5 Testing
 
-// Bad
-if (count === 0) { ... }
-for (let i = 0; i < length; i++) { ... }
-if (typeof fn === "function") { ... }
-const x = array[0];
-```
-
-**Regex with 'g' modifier should NOT be constants** — they maintain state and can cause issues when reused.
+- Each public function or class must have at least one test.
+- Unit tests live in `tests/unit/`; integration tests in `tests/integration/`.
+- Mock external services — no real network calls in tests.
+- For HTTP tests, mock responses must include `send()`, `json()`, `end()`, `pipe()`, `on()`, `emit()` methods and `socket.server._connectionKey` for CORS/IP extraction.
+- Always test edge cases: path traversal (`../../../etc/passwd`), sibling bypass (`../public2/file.txt`), boundary conditions.
 
 ---
 
@@ -167,17 +164,14 @@ const app = woodland(config);
 - `trace(rpath, ...fn)` - TRACE route (disabled by default, requires `disableTrace: false`)
 - `always(rpath, ...fn)` - All methods (wildcard)
 
-### 4.3 Middleware Method
+### 4.3 Middleware & File Serving
 
-- `use(rpath, ...fn)` - Register middleware (last arg can be method string)
+- `use(rpath, ...fn)` - Register middleware (last arg can be method string).
+- `files(root, folder)` - Register file server middleware.
+- `serve(req, res, arg, folder)` - Serve file from disk (async).
+- `stream(req, res, file)` - Stream file to response.
 
-### 4.4 File Serving
-
-- `files(root, folder)` - Register file server middleware
-- `serve(req, res, arg, folder)` - Serve file from disk (async)
-- `stream(req, res, file)` - Stream file to response
-
-### 4.5 Configuration
+### 4.4 Configuration
 
 All optional in constructor:
 
@@ -232,7 +226,7 @@ When auditing or modifying AGENTS.md (or any file):
 ### 5.3 Code Review
 
 - All changes require at least one other reviewer (automated checks are mandatory but not sufficient).
-- No merging without passing CI (lint → test).
+- No merging without passing CI (lint → test → build).
 - PR descriptions must reference related items from design documents.
 
 ### 5.4 Pull Request Templates
@@ -241,7 +235,7 @@ If a `.github/PULL_REQUEST_TEMPLATE.md` file exists, it MUST be used when creati
 
 ### 5.5 Build Requirements
 
-- Run `npm test` before committing (all 335 tests must pass, 100% line coverage required).
+- Run `npm test` before committing (all tests must pass, 100% line coverage required).
 - Run `npm run build` before pushing (generates dist files).
 
 ---
@@ -250,46 +244,7 @@ If a `.github/PULL_REQUEST_TEMPLATE.md` file exists, it MUST be used when creati
 
 Session learnings — critical gotchas that affect how code must be written and tested.
 
-### 6.1 Performance Principles
-
-- **Zero Overhead Security**: Security features must have minimal performance impact
-- **LRU Caching**: Cache expensive operations (routes, permissions, ETags)
-- **Iterator Pattern**: Use iterators for middleware chains to avoid array copies
-- **Batch Operations**: Group header operations to reduce function calls
-- **Event Loop Scheduling**: Use `process.nextTick()` for non-blocking operations
-
-### 6.2 Key Design Patterns
-
-1. **Middleware Chain**: Uses iterator pattern with `next()` function
-2. **Request Decoration**: Request/response objects decorated with utilities
-3. **EventEmitter**: Extends EventEmitter for lifecycle events
-4. **CORS Support**: Configurable origins with automatic header handling
-5. **ETag Caching**: Optional ETag generation for cacheable methods
-6. **File Serving**: Automatic MIME types, range requests, directory indexing
-7. **Constants-First**: All literals defined as constants for maintainability
-
-### 6.3 Events
-
-- `error` — Error occurred: `(req, res, error)`
-- `connect` — Request connected: `(req, res)`
-- `finish` — Response finished: `(req, res)`
-- `stream` — File streaming started: `(req, res)`
-
-### 6.4 Request/Response Decorations
-
-#### Request Properties
-
-- `req.corsHost`, `req.cors`, `req.parsed`, `req.allow`
-- `req.ip`, `req.body`, `req.host`, `req.params`
-- `req.valid`, `req.precise`
-
-#### Response Methods
-
-- `res.error()`, `res.header()`, `res.json()`
-- `res.redirect()`, `res.send()`, `res.set()`
-- `res.status()`, `res.locals`
-
-### 6.5 Coverage
+### 6.1 Coverage
 
 The test suite enforces **100% line coverage**. Every new function or class needs test coverage. No exceptions.
 
@@ -298,14 +253,38 @@ npm run coverage   # Generate coverage report
 npm test           # Full test suite with lint (100% line coverage)
 ```
 
-### 6.6 Utility Methods
+### 6.2 Pre-commit Hook
 
-- `ignore(fn)` — Add function to ignored set
-- `list(method, type)` — List routes (returns array or object)
-- `etag(method, ...args)` — Generate ETag for caching
-- `route(req, res)` — Main request handler
-- `routes(uri, method, override)` — Get route information
-- `logger` — Logger instance (getter only)
+The `.husky/pre-commit` hook runs `npm run fix && npm run coverage && git add -A`. If the hook modifies a staged file, `git commit` fails. Do not amend to fix it — §1.3 forbids amending outright. Add a follow-up commit instead.
+
+### 6.3 Performance Principles
+
+- **Zero Overhead Security**: Security features must have minimal performance impact.
+- **LRU Caching**: Cache expensive operations (routes, permissions, ETags).
+- **Iterator Pattern**: Use iterators for middleware chains to avoid array copies.
+- **Batch Operations**: Group header operations to reduce function calls.
+- **Event Loop Scheduling**: Use `process.nextTick()` for non-blocking operations.
+
+### 6.4 Key Design Patterns
+
+1. **Middleware Chain**: Uses iterator pattern with `next()` function.
+2. **Request Decoration**: Request/response objects decorated with utilities.
+3. **EventEmitter**: Extends EventEmitter for lifecycle events.
+4. **CORS Support**: Configurable origins with automatic header handling.
+5. **ETag Caching**: Optional ETag generation for cacheable methods.
+6. **File Serving**: Automatic MIME types, range requests, directory indexing.
+7. **Constants-First**: All literals defined as constants for maintainability.
+
+### 6.5 Events
+
+- `error` — Error occurred: `(req, res, error)`
+- `connect` — Request connected: `(req, res)`
+- `finish` — Response finished: `(req, res)`
+- `stream` — File streaming started: `(req, res)`
+
+### 6.6 Unreachable Code
+
+Code that can never execute is a smell. Remove dead code to avoid coverage gaps and confusion.
 
 ---
 
@@ -313,7 +292,11 @@ npm test           # Full test suite with lint (100% line coverage)
 
 Discovery notes about the codebase.
 
-### 7.1 Internals (Avoid Modifying Unless Necessary)
+### 7.1 README is the source of truth for project layout
+
+The `README.md` may show a more up-to-date project structure. When in doubt, use it to verify the layout in section 2.0.
+
+### 7.2 Internals (Avoid Modifying Unless Necessary)
 
 The following private fields and methods are part of the internal implementation and should be avoided unless necessary:
 
