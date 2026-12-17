@@ -1808,6 +1808,25 @@ const html = readFileSync(join(__dirname$1, PARENT_DIR, TPL_DIR, INDEX_HTML_FILE
 	encoding: UTF8,
 });
 
+const folderCache = new Map();
+
+/**
+ * Resolves the real path of a folder, caching the result per folder
+ * @param {string} folder - Folder path to resolve
+ * @returns {Promise<string>} Real path of the folder
+ */
+async function resolveFolder(folder) {
+	const key = resolve(folder);
+	if (folderCache.has(key)) {
+		return folderCache.get(key);
+	}
+
+	const real = await realpath(key).catch(() => key);
+	folderCache.set(key, real);
+
+	return real;
+}
+
 /**
  * Generates HTML list item for a file entry
  * @param {Object} file - File object from fs.readdir
@@ -1850,10 +1869,9 @@ function autoIndex(title = EMPTY, files = []) {
  */
 async function serve(config, req, res, arg, folder = process.cwd()) {
 	const fp = resolve(folder, arg);
-	const resolvedFolder = resolve(folder);
 
 	const realFp = await realpath(fp).catch(() => fp);
-	const realFolder = await realpath(resolvedFolder).catch(() => resolvedFolder);
+	const realFolder = await resolveFolder(folder);
 
 	const isRoot =
 		realFolder === sep ||
