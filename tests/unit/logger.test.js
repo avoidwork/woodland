@@ -69,6 +69,28 @@ describe("logger", () => {
 					logger.log("warn message", "warn");
 				});
 			});
+
+			it("should invoke lazy message function when enabled", async () => {
+				const logger = createLogger({ enabled: true });
+				const consoleLog = console.log;
+				let called = false;
+				let resolved = null;
+
+				console.log = (msg) => {
+					called = true;
+					resolved = msg;
+				};
+
+				logger.log(() => {
+					return "lazy message";
+				}, "info");
+
+				await new Promise((resolve) => process.nextTick(resolve));
+
+				assert.strictEqual(called, true);
+				assert.strictEqual(resolved, "lazy message");
+				console.log = consoleLog;
+			});
 		});
 	});
 
@@ -173,7 +195,7 @@ describe("logger", () => {
 		it("should create decoration log message", () => {
 			let loggedMessage = null;
 			const logFn = (msg) => {
-				loggedMessage = msg;
+				loggedMessage = typeof msg === "function" ? msg() : msg;
 			};
 
 			logDecoration("/test", "GET", "192.168.1.1", logFn);
@@ -189,7 +211,7 @@ describe("logger", () => {
 		it("should create error log message", () => {
 			let loggedMessage = null;
 			const logFn = (msg) => {
-				loggedMessage = msg;
+				loggedMessage = typeof msg === "function" ? msg() : msg;
 			};
 
 			logError("/test", "GET", "192.168.1.1", logFn);
@@ -203,7 +225,7 @@ describe("logger", () => {
 		it("should create route log message", () => {
 			let loggedMessage = null;
 			const logFn = (msg) => {
-				loggedMessage = msg;
+				loggedMessage = typeof msg === "function" ? msg() : msg;
 			};
 
 			logRoute("/api/users", "POST", "10.0.0.1", logFn);
@@ -218,7 +240,7 @@ describe("logger", () => {
 		it("should create middleware log message", () => {
 			let loggedMessage = null;
 			const logFn = (msg) => {
-				loggedMessage = msg;
+				loggedMessage = typeof msg === "function" ? msg() : msg;
 			};
 
 			logMiddleware("/api/*", "GET", logFn);
@@ -233,7 +255,7 @@ describe("logger", () => {
 		it("should create serve log message", () => {
 			let loggedMessage = null;
 			const logFn = (msg) => {
-				loggedMessage = msg;
+				loggedMessage = typeof msg === "function" ? msg() : msg;
 			};
 
 			const req = {

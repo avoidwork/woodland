@@ -1682,7 +1682,9 @@ function clf(req, res, format) {
  * @returns {Object} Logger object for chaining
  */
 function logRoute(uri, method, ip, logFn) {
-	return logFn(`type=route, uri=${uri}, method=${method}, ip=${ip}, message="Routing request"`);
+	return logFn(
+		() => `type=route, uri=${uri}, method=${method}, ip=${ip}, message="Routing request"`,
+	);
 }
 
 /**
@@ -1693,7 +1695,9 @@ function logRoute(uri, method, ip, logFn) {
  * @returns {Object} Logger object for chaining
  */
 function logMiddleware(route, method, logFn) {
-	return logFn(`type=use, route=${route}, method=${method}, message="Registering middleware"`);
+	return logFn(
+		() => `type=use, route=${route}, method=${method}, message="Registering middleware"`,
+	);
 }
 
 /**
@@ -1706,7 +1710,8 @@ function logMiddleware(route, method, logFn) {
  */
 function logDecoration(uri, method, ip, logFn) {
 	return logFn(
-		`type=decorate, uri=${uri}, method=${method}, ip=${ip}, message="Decorated request from ${ip}"`,
+		() =>
+			`type=decorate, uri=${uri}, method=${method}, ip=${ip}, message="Decorated request from ${ip}"`,
 	);
 }
 
@@ -1720,7 +1725,8 @@ function logDecoration(uri, method, ip, logFn) {
  */
 function logError(uri, method, ip, logFn) {
 	return logFn(
-		`type=error, uri=${uri}, method=${method}, ip=${ip}, message="Handled error response for ${ip}"`,
+		() =>
+			`type=error, uri=${uri}, method=${method}, ip=${ip}, message="Handled error response for ${ip}"`,
 		ERROR,
 	);
 }
@@ -1734,7 +1740,8 @@ function logError(uri, method, ip, logFn) {
  */
 function logServe(req, message, logFn) {
 	return logFn(
-		`type=serve, uri=${req.parsed.pathname}, method=${req.method}, ip=${req.ip}, message="${message}"`,
+		() =>
+			`type=serve, uri=${req.parsed.pathname}, method=${req.method}, ip=${req.ip}, message="${message}"`,
 		ERROR,
 	);
 }
@@ -1753,7 +1760,7 @@ function log(msg, logLevel = DEBUG, enabled = true, actualLevel = INFO) {
 		if (idx <= LEVELS[actualLevel]) {
 			process.nextTick(() => {
 				const consoleMethod = idx > INT_4 ? CONSOLE_LOG : CONSOLE_ERROR;
-				console[consoleMethod](msg);
+				console[consoleMethod](typeof msg === FUNCTION ? msg() : msg);
 			});
 		}
 	}
@@ -2207,7 +2214,8 @@ class Woodland extends EventEmitter {
 			result = list.sort().join(COMMA_SPACE);
 			this.#cache.set(key, result);
 			this.#logger.log(
-				`type=allows, uri=${uri}, override=${override}, message="Determined 'allow' header value"`,
+				() =>
+					`type=allows, uri=${uri}, override=${override}, message="Determined 'allow' header value"`,
 			);
 		}
 
@@ -2319,7 +2327,8 @@ class Woodland extends EventEmitter {
 
 		this.#decorateResponseBase(req, res, headersBatch);
 		this.#logger.log(
-			`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
+			() =>
+				`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
 		);
 	}
 
