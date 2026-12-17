@@ -1230,46 +1230,6 @@ function reduce(uri, map = new Map(), arg = {}) {
  */
 function next(req, res, middleware, immediate = false) {
 	/**
-	 * Handles errors by finding error handler middleware
-	 * @param {Error} err - The error to handle
-	 * @param {Function} nextFn - Next function for chain
-	 */
-	const handleError = (err, nextFn) => {
-		let obj = middleware.next();
-
-		while (!obj.done && obj.value && obj.value.length !== ERROR_HANDLER_LENGTH) {
-			obj = middleware.next();
-		}
-
-		if (!obj.done && obj.value) {
-			obj.value(err, req, res, nextFn);
-		} else {
-			const newStatus = getStatus(req, res);
-			res.error(newStatus, new Error(getStatusText(newStatus)));
-		}
-	};
-
-	/**
-	 * Handles regular middleware execution
-	 * @param {Function} nextFn - Next function for chain
-	 */
-	const handleMiddleware = (nextFn) => {
-		const obj = middleware.next();
-
-		if (!obj.done) {
-			const value = obj.value;
-			if (typeof value === FUNCTION) {
-				value(req, res, nextFn);
-			} else {
-				res.send(value);
-			}
-		} else {
-			const newStatus = getStatus(req, res);
-			res.error(newStatus, new Error(getStatusText(newStatus)));
-		}
-	};
-
-	/**
 	 * Executes middleware chain with error handling
 	 * @param {Error} [err] - Optional error to trigger error handling
 	 */
@@ -1279,9 +1239,33 @@ function next(req, res, middleware, immediate = false) {
 				req.app.error(err, req, res);
 				return;
 			}
-			handleError(err, execute);
+
+			let obj = middleware.next();
+
+			while (!obj.done && obj.value && obj.value.length !== ERROR_HANDLER_LENGTH) {
+				obj = middleware.next();
+			}
+
+			if (!obj.done && obj.value) {
+				obj.value(err, req, res, execute);
+			} else {
+				const newStatus = getStatus(req, res);
+				res.error(newStatus, new Error(getStatusText(newStatus)));
+			}
 		} else {
-			handleMiddleware(execute);
+			const obj = middleware.next();
+
+			if (!obj.done) {
+				const value = obj.value;
+				if (typeof value === FUNCTION) {
+					value(req, res, execute);
+				} else {
+					res.send(value);
+				}
+			} else {
+				const newStatus = getStatus(req, res);
+				res.error(newStatus, new Error(getStatusText(newStatus)));
+			}
 		}
 	};
 
@@ -2627,7 +2611,13 @@ class Woodland extends EventEmitter {
 
 		const middleware = result.middleware;
 		const exitIndex = result.exit;
-		req.exit = next(req, res, middleware.slice(exitIndex)[Symbol.iterator](), true);
+		const exitIterator = middleware[Symbol.iterator]();
+
+		for (let i = INT_0; i < exitIndex; i++) {
+			exitIterator.next();
+		}
+
+		req.exit = next(req, res, exitIterator, true);
 		next(req, res, middleware[Symbol.iterator]())();
 	}
 
