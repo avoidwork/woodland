@@ -1,6 +1,7 @@
 import {
 	DEBUG,
 	ERROR,
+	FUNCTION,
 	HYPHEN,
 	INFO,
 	CONTENT_LENGTH,
@@ -97,7 +98,9 @@ export function clf(req, res, format) {
  * @returns {Object} Logger object for chaining
  */
 export function logRoute(uri, method, ip, logFn) {
-	return logFn(`type=route, uri=${uri}, method=${method}, ip=${ip}, message="Routing request"`);
+	return logFn(
+		() => `type=route, uri=${uri}, method=${method}, ip=${ip}, message="Routing request"`,
+	);
 }
 
 /**
@@ -108,7 +111,9 @@ export function logRoute(uri, method, ip, logFn) {
  * @returns {Object} Logger object for chaining
  */
 export function logMiddleware(route, method, logFn) {
-	return logFn(`type=use, route=${route}, method=${method}, message="Registering middleware"`);
+	return logFn(
+		() => `type=use, route=${route}, method=${method}, message="Registering middleware"`,
+	);
 }
 
 /**
@@ -121,7 +126,8 @@ export function logMiddleware(route, method, logFn) {
  */
 export function logDecoration(uri, method, ip, logFn) {
 	return logFn(
-		`type=decorate, uri=${uri}, method=${method}, ip=${ip}, message="Decorated request from ${ip}"`,
+		() =>
+			`type=decorate, uri=${uri}, method=${method}, ip=${ip}, message="Decorated request from ${ip}"`,
 	);
 }
 
@@ -135,7 +141,8 @@ export function logDecoration(uri, method, ip, logFn) {
  */
 export function logError(uri, method, ip, logFn) {
 	return logFn(
-		`type=error, uri=${uri}, method=${method}, ip=${ip}, message="Handled error response for ${ip}"`,
+		() =>
+			`type=error, uri=${uri}, method=${method}, ip=${ip}, message="Handled error response for ${ip}"`,
 		ERROR,
 	);
 }
@@ -149,7 +156,8 @@ export function logError(uri, method, ip, logFn) {
  */
 export function logServe(req, message, logFn) {
 	return logFn(
-		`type=serve, uri=${req.parsed.pathname}, method=${req.method}, ip=${req.ip}, message="${message}"`,
+		() =>
+			`type=serve, uri=${req.parsed.pathname}, method=${req.method}, ip=${req.ip}, message="${message}"`,
 		ERROR,
 	);
 }
@@ -168,7 +176,7 @@ export function log(msg, logLevel = DEBUG, enabled = true, actualLevel = INFO) {
 		if (idx <= LEVELS[actualLevel]) {
 			process.nextTick(() => {
 				const consoleMethod = idx > INT_4 ? CONSOLE_LOG : CONSOLE_ERROR;
-				console[consoleMethod](msg);
+				console[consoleMethod](typeof msg === FUNCTION ? msg() : msg);
 			});
 		}
 	}

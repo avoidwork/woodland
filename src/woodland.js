@@ -271,7 +271,8 @@ export class Woodland extends EventEmitter {
 			result = list.sort().join(COMMA_SPACE);
 			this.#cache.set(key, result);
 			this.#logger.log(
-				`type=allows, uri=${uri}, override=${override}, message="Determined 'allow' header value"`,
+				() =>
+					`type=allows, uri=${uri}, override=${override}, message="Determined 'allow' header value"`,
 			);
 		}
 
@@ -383,7 +384,8 @@ export class Woodland extends EventEmitter {
 
 		this.#decorateResponseBase(req, res, headersBatch);
 		this.#logger.log(
-			`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
+			() =>
+				`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
 		);
 	}
 
