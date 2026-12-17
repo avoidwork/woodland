@@ -2319,20 +2319,30 @@ class Woodland extends node_events.EventEmitter {
 	 */
 	#decorate(req, res) {
 		const timing = this.#time ? precise.precise().start() : null;
-		const parsed = parse(req);
 		const clientIP = extractIP(req);
 
 		req.corsHost = corsHost(req);
 		req.cors = cors(req, this.#origins);
-		req.parsed = parsed;
+		Object.defineProperty(req, "parsed", {
+			configurable: true,
+			get() {
+				const parsed = parse(req);
+				Object.defineProperty(req, "parsed", {
+					configurable: true,
+					writable: true,
+					value: parsed,
+				});
+				return parsed;
+			},
+		});
 		req.ip = clientIP;
 		req.body = EMPTY;
-		req.host = parsed.hostname;
+		req.host = req.parsed.hostname;
 		req.params = {};
 		req.valid = true;
 		req.app = this;
 
-		const allowString = this.#allows(parsed.pathname);
+		const allowString = this.#allows(req.parsed.pathname);
 		const headersBatch = Object.create(null);
 		headersBatch[ALLOW] = allowString;
 		headersBatch[X_CONTENT_TYPE_OPTIONS] = NO_SNIFF;
@@ -2359,7 +2369,7 @@ class Woodland extends node_events.EventEmitter {
 		this.#decorateResponseBase(req, res, headersBatch);
 		this.#logger.log(
 			() =>
-				`type=decorate, uri=${parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
+				`type=decorate, uri=${req.parsed.pathname}, method=${req.method}, ip=${clientIP}, message="Decorated request from ${clientIP}"`,
 		);
 	}
 
