@@ -2292,18 +2292,7 @@ class Woodland extends EventEmitter {
 
 		req.corsHost = corsHost(req);
 		req.cors = cors(req, this.#origins);
-		Object.defineProperty(req, "parsed", {
-			configurable: true,
-			get() {
-				const parsed = parse(req);
-				Object.defineProperty(req, "parsed", {
-					configurable: true,
-					writable: true,
-					value: parsed,
-				});
-				return parsed;
-			},
-		});
+		req.parsed = parse(req);
 		req.ip = clientIP;
 		req.body = EMPTY;
 		req.host = req.parsed.hostname;

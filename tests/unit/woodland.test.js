@@ -948,5 +948,92 @@ describe("woodland", () => {
 			app.route(req, res);
 			assert.strictEqual(headersSet["access-control-allow-headers"], "x-custom-header");
 		});
+
+		describe("req.parsed population", () => {
+			it("should populate req.parsed as a URL for a normal request", () => {
+				const app = woodland();
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+				const res = {
+					statusCode: 200,
+					setHeader: () => {},
+					getHeader: () => void 0,
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					on: () => {},
+					end: () => {},
+					error: () => {},
+					set: () => {},
+					send: () => {},
+					header: () => {},
+					removeHeader: () => {},
+					headersSent: false,
+				};
+
+				app.route(req, res);
+
+				assert.ok(req.parsed instanceof URL);
+				assert.strictEqual(req.parsed.pathname, "/test");
+				assert.strictEqual(req.parsed.hostname, "example.com");
+			});
+
+			it("should populate req.parsed hostname from the host header", () => {
+				const app = woodland();
+				const req = {
+					method: "GET",
+					headers: { host: "api.example.com:8080" },
+					url: "/users/123?foo=bar",
+					socket: null,
+				};
+				const res = {
+					statusCode: 200,
+					setHeader: () => {},
+					getHeader: () => void 0,
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					on: () => {},
+					end: () => {},
+					error: () => {},
+					set: () => {},
+					send: () => {},
+					header: () => {},
+					removeHeader: () => {},
+					headersSent: false,
+				};
+
+				app.route(req, res);
+
+				assert.ok(req.parsed instanceof URL);
+				assert.strictEqual(req.parsed.hostname, "api.example.com");
+				assert.strictEqual(req.parsed.port, "8080");
+				assert.strictEqual(req.parsed.pathname, "/users/123");
+				assert.strictEqual(req.parsed.search, "?foo=bar");
+			});
+
+			it("should fall back to localhost for a malformed URL", () => {
+				const app = woodland();
+				const req = { method: "GET", headers: { host: "bad host" }, url: "/test", socket: null };
+				const res = {
+					statusCode: 200,
+					setHeader: () => {},
+					getHeader: () => void 0,
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					on: () => {},
+					end: () => {},
+					error: () => {},
+					set: () => {},
+					send: () => {},
+					header: () => {},
+					removeHeader: () => {},
+					headersSent: false,
+				};
+
+				app.route(req, res);
+
+				assert.ok(req.parsed instanceof URL);
+				assert.strictEqual(req.parsed.hostname, "localhost");
+				assert.strictEqual(req.parsed.pathname, "/test");
+			});
+		});
 	});
 });
