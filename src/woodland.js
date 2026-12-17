@@ -693,7 +693,13 @@ export class Woodland extends EventEmitter {
 
 		const middleware = result.middleware;
 		const exitIndex = result.exit;
-		req.exit = next(req, res, middleware.slice(exitIndex)[Symbol.iterator](), true);
+		const exitIterator = middleware[Symbol.iterator]();
+
+		for (let i = INT_0; i < exitIndex; i++) {
+			exitIterator.next();
+		}
+
+		req.exit = next(req, res, exitIterator, true);
 		next(req, res, middleware[Symbol.iterator]())();
 	}
 
