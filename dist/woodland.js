@@ -513,6 +513,11 @@ function getStatus(req, res) {
 	return res.statusCode > INT_500 ? res.statusCode : INT_500;
 }
 
+/**
+ * Gets the HTTP status text for a given status code
+ * @param {number} status - HTTP status code
+ * @returns {string} HTTP status text (falls back to Internal Server Error)
+ */
 function getStatusText(status) {
 	return STATUS_CODES[status] || STATUS_CODES[INT_500];
 }
@@ -866,6 +871,20 @@ function createStatusHandler(res) {
 }
 
 /**
+ * Appends a cookie value to the set-cookie response header
+ * @param {Object} res - Response object
+ * @param {string} cookieValue - Serialized cookie value to append
+ */
+function appendCookie(res, cookieValue) {
+	let existing = res.getHeader("set-cookie") || [];
+	if (!Array.isArray(existing)) {
+		existing = [existing];
+	}
+	existing.push(cookieValue);
+	res.setHeader("set-cookie", existing);
+}
+
+/**
  * Creates cookie setter handler
  * @param {Object} res - Response object
  * @returns {Function} Cookie handler function
@@ -873,12 +892,7 @@ function createStatusHandler(res) {
 function createCookieHandler(res) {
 	return (name, value, opts = {}) => {
 		const cookieValue = serializeCookie(name, value, opts);
-		let existing = res.getHeader("set-cookie") || [];
-		if (!Array.isArray(existing)) {
-			existing = [existing];
-		}
-		existing.push(cookieValue);
-		res.setHeader("set-cookie", existing);
+		appendCookie(res, cookieValue);
 	};
 }
 
@@ -895,12 +909,7 @@ function createClearCookieHandler(res) {
 			expires: new Date(0),
 		};
 		const cookieValue = serializeCookie(name, EMPTY, clearOpts);
-		let existing = res.getHeader("set-cookie") || [];
-		if (!Array.isArray(existing)) {
-			existing = [existing];
-		}
-		existing.push(cookieValue);
-		res.setHeader("set-cookie", existing);
+		appendCookie(res, cookieValue);
 	};
 }/**
  * Checks if request origin is allowed for CORS
