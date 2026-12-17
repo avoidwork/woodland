@@ -860,6 +860,22 @@ describe("response", () => {
 
 			assert.strictEqual(called, false);
 		});
+
+		it("should only set string or number header values", () => {
+			const headersSet = {};
+			const res = {
+				setHeader: (key, value) => {
+					headersSet[key] = value;
+				},
+			};
+
+			set(res, { "x-string": "value", "x-number": 42, "x-object": { foo: "bar" }, "x-null": null });
+
+			assert.strictEqual(headersSet["x-string"], "value");
+			assert.strictEqual(headersSet["x-number"], 42);
+			assert.strictEqual(headersSet["x-object"], undefined);
+			assert.strictEqual(headersSet["x-null"], undefined);
+		});
 	});
 
 	describe("status", () => {

@@ -43,6 +43,7 @@ import {
 	LOCATION,
 	MSG_INVALID_FILE_DESCRIPTOR,
 	MSG_INVALID_REDIRECT_URI,
+	NUMBER,
 	OPTIONS,
 	OPTIONS_BODY,
 	OBJECT,
@@ -486,13 +487,15 @@ export function send(
  * @returns {Object} Response object
  */
 export function set(res, arg = {}) {
-	const headers = arg instanceof Map || arg instanceof Headers ? arg : new Headers(arg);
-	const entries = Array.from(headers);
+	const entries =
+		arg instanceof Map || arg instanceof Headers ? Array.from(arg) : Object.entries(arg);
 	const entryCount = entries.length;
 
 	for (let i = INT_0; i < entryCount; i++) {
 		const [key, value] = entries[i];
-		res.setHeader(key, value);
+		if (typeof value === STRING || typeof value === NUMBER) {
+			res.setHeader(key, value);
+		}
 	}
 
 	return res;
