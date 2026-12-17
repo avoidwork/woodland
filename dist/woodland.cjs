@@ -1779,7 +1779,7 @@ function createLogger(config = {}) {
 
 	return Object.freeze({
 		log: (msg, logLevel = DEBUG) => log(msg, logLevel, enabled, actualLevel),
-		clf: (req, res) => clf(req, res, format),
+		clf: (req, res) => (enabled ? clf(req, res, format) : EMPTY),
 		logRoute: (uri, method, ip) =>
 			logRoute(uri, method, ip, (msg, lvl) => log(msg, lvl, enabled, actualLevel)),
 		logMiddleware: (route, method) =>

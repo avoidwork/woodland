@@ -118,6 +118,45 @@ describe("logger", () => {
 			assert.ok(result.includes("- -"));
 			assert.ok(result.includes("500"));
 		});
+
+		it("should return empty string when logging is disabled", () => {
+			const logger = createLogger({ enabled: false });
+			const req = {
+				ip: "192.168.1.1",
+				method: "GET",
+				headers: { host: "example.com" },
+				parsed: { pathname: "/test", search: "", username: "" },
+				url: "/test",
+			};
+			const res = {
+				getHeader: (_name) => "1234",
+				statusCode: 200,
+			};
+
+			assert.strictEqual(logger.clf(req, res), "");
+		});
+
+		it("should return full CLF string when logging is enabled", () => {
+			const logger = createLogger({ enabled: true });
+			const req = {
+				ip: "192.168.1.1",
+				method: "GET",
+				headers: { host: "example.com" },
+				parsed: { pathname: "/test", search: "", username: "" },
+				url: "/test",
+			};
+			const res = {
+				getHeader: (_name) => "1234",
+				statusCode: 200,
+			};
+
+			const result = logger.clf(req, res);
+
+			assert.ok(result.includes("192.168.1.1"));
+			assert.ok(result.includes("GET /test"));
+			assert.ok(result.includes("200"));
+			assert.ok(result.includes("1234"));
+		});
 	});
 
 	describe("timeOffset", () => {
