@@ -722,13 +722,15 @@ function send(
  * @returns {Object} Response object
  */
 function set(res, arg = {}) {
-	const headers = arg instanceof Map || arg instanceof Headers ? arg : new Headers(arg);
-	const entries = Array.from(headers);
+	const entries =
+		arg instanceof Map || arg instanceof Headers ? Array.from(arg) : Object.entries(arg);
 	const entryCount = entries.length;
 
 	for (let i = INT_0; i < entryCount; i++) {
 		const [key, value] = entries[i];
-		res.setHeader(key, value);
+		if (typeof value === STRING || typeof value === NUMBER) {
+			res.setHeader(key, value);
+		}
 	}
 
 	return res;
@@ -822,8 +824,10 @@ function escapeHtml(str = EMPTY) {
  * @param {EventEmitter} emitter - EventEmitter for error events
  * @param {boolean} [exposeErrorMessages=false] - Expose internal error messages to clients
  */
-function createErrorHandler(req, res, emitter, exposeErrorMessages = false) {
-	return (inputStatus = res.statusCode, body) => {
+function createErrorHandler(emitter, exposeErrorMessages = false) {
+	return function (inputStatus = this.statusCode, body) {
+		const req = this.req;
+		const res = this;
 		error(req, res, inputStatus);
 		const err = body instanceof Error ? body : new Error(body ?? getStatusText(res.statusCode));
 		emitter.emit(EVT_ERROR, req, res, err);
@@ -867,9 +871,12 @@ function createRedirectHandler(res) {
  * @param {Function} onDone - Done callback
  * @returns {Function} Send handler function
  */
-function createSendHandler(req, res, onReady, onDone) {
-	return (body = EMPTY, status = res.statusCode, headers = {}) =>
-		send(req, res, body, status, headers, onReady, onDone);
+function createSendHandler(onReady, onDone) {
+	return function (body = EMPTY, status = this.statusCode, headers = {}) {
+		const req = this.req;
+		const res = this;
+		return send(req, res, body, status, headers, onReady, onDone);
+	};
 }
 
 /**
@@ -877,8 +884,10 @@ function createSendHandler(req, res, onReady, onDone) {
  * @param {Object} res - Response object
  * @returns {Function} Set handler function
  */
-function createSetHandler(res) {
-	return (arg = {}) => set(res, arg);
+function createSetHandler() {
+	return function (arg = {}) {
+		return set(this, arg);
+	};
 }
 
 /**
@@ -886,8 +895,10 @@ function createSetHandler(res) {
  * @param {Object} res - Response object
  * @returns {Function} Status handler function
  */
-function createStatusHandler(res) {
-	return (arg = INT_200) => status(res, arg);
+function createStatusHandler() {
+	return function (arg = INT_200) {
+		return status(this, arg);
+	};
 }
 
 /**
@@ -2076,6 +2087,10 @@ class Woodland extends node_events.EventEmitter {
 	#fileServer;
 	#middleware;
 	#error;
+	#errorHandler;
+	#sendHandler;
+	#setHandler;
+	#statusHandler;
 
 	/**
 	 * Creates a new Woodland instance
@@ -2127,6 +2142,10 @@ class Woodland extends node_events.EventEmitter {
 		this.#setupMiddleware();
 		this.#setupErrorHandling();
 		this.#setupBodyLimit();
+		this.#errorHandler = createErrorHandler(this, this.#exposeErrorMessages);
+		this.#sendHandler = createSendHandler(this.#onReady.bind(this), this.#onDone.bind(this));
+		this.#setHandler = createSetHandler();
+		this.#statusHandler = createStatusHandler();
 	}
 
 	/**
@@ -2371,11 +2390,12 @@ class Woodland extends node_events.EventEmitter {
 	 */
 	#decorateResponseBase(req, res, headersBatch) {
 		res.locals = {};
-		res.error = createErrorHandler(req, res, this, this.#exposeErrorMessages);
+		res.req = req;
+		res.error = this.#errorHandler;
 		res.header = res.setHeader;
-		res.send = createSendHandler(req, res, this.#onReady.bind(this), this.#onDone.bind(this));
-		res.set = createSetHandler(res);
-		res.status = createStatusHandler(res);
+		res.send = this.#sendHandler;
+		res.set = this.#setHandler;
+		res.status = this.#statusHandler;
 
 		res.set(headersBatch);
 	}

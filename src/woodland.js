@@ -101,6 +101,10 @@ export class Woodland extends EventEmitter {
 	#fileServer;
 	#middleware;
 	#error;
+	#errorHandler;
+	#sendHandler;
+	#setHandler;
+	#statusHandler;
 
 	/**
 	 * Creates a new Woodland instance
@@ -152,6 +156,10 @@ export class Woodland extends EventEmitter {
 		this.#setupMiddleware();
 		this.#setupErrorHandling();
 		this.#setupBodyLimit();
+		this.#errorHandler = createErrorHandler(this, this.#exposeErrorMessages);
+		this.#sendHandler = createSendHandler(this.#onReady.bind(this), this.#onDone.bind(this));
+		this.#setHandler = createSetHandler();
+		this.#statusHandler = createStatusHandler();
 	}
 
 	/**
@@ -396,11 +404,12 @@ export class Woodland extends EventEmitter {
 	 */
 	#decorateResponseBase(req, res, headersBatch) {
 		res.locals = {};
-		res.error = createErrorHandler(req, res, this, this.#exposeErrorMessages);
+		res.req = req;
+		res.error = this.#errorHandler;
 		res.header = res.setHeader;
-		res.send = createSendHandler(req, res, this.#onReady.bind(this), this.#onDone.bind(this));
-		res.set = createSetHandler(res);
-		res.status = createStatusHandler(res);
+		res.send = this.#sendHandler;
+		res.set = this.#setHandler;
+		res.status = this.#statusHandler;
 
 		res.set(headersBatch);
 	}
