@@ -79,7 +79,7 @@
     "rollup": "^5.0.2"
   },
   "engines": {
-    "node": ">=22.22.0"
+    "node": ">=17.0.0"
   },
   "engineStrict": true
 }
