@@ -1688,8 +1688,8 @@ describe("response", () => {
 				},
 			};
 
-			const errorHandler = createErrorHandler(req, res, emitter);
-			errorHandler(404, "Not found");
+			const errorHandler = createErrorHandler(emitter);
+			errorHandler.call({ ...res, req }, 404, "Not found");
 
 			assert.ok(sendCalled);
 			assert.ok(errorEmitted);
@@ -1744,8 +1744,6 @@ describe("response", () => {
 			};
 
 			const sendHandler = createSendHandler(
-				req,
-				res,
 				() => {
 					onReadyCalled = true;
 					return ["body", 200, {}];
@@ -1755,7 +1753,7 @@ describe("response", () => {
 				},
 			);
 
-			sendHandler("test body");
+			sendHandler.call({ ...res, req }, "test body");
 
 			assert.ok(onReadyCalled);
 			assert.ok(onDoneCalled);
@@ -1772,8 +1770,8 @@ describe("response", () => {
 				},
 			};
 
-			const setHandler = createSetHandler(res);
-			setHandler({ "x-custom": "value" });
+			const setHandler = createSetHandler();
+			setHandler.call(res, { "x-custom": "value" });
 
 			assert.ok(setHeaderCalled);
 		});
@@ -1785,8 +1783,8 @@ describe("response", () => {
 				statusCode: 200,
 			};
 
-			const statusHandler = createStatusHandler(res);
-			statusHandler(404);
+			const statusHandler = createStatusHandler();
+			statusHandler.call(res, 404);
 
 			assert.strictEqual(res.statusCode, 404);
 		});

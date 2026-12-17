@@ -589,8 +589,10 @@ export function escapeHtml(str = EMPTY) {
  * @param {EventEmitter} emitter - EventEmitter for error events
  * @param {boolean} [exposeErrorMessages=false] - Expose internal error messages to clients
  */
-export function createErrorHandler(req, res, emitter, exposeErrorMessages = false) {
-	return (inputStatus = res.statusCode, body) => {
+export function createErrorHandler(emitter, exposeErrorMessages = false) {
+	return function (inputStatus = this.statusCode, body) {
+		const req = this.req;
+		const res = this;
 		error(req, res, inputStatus);
 		const err = body instanceof Error ? body : new Error(body ?? getStatusText(res.statusCode));
 		emitter.emit(EVT_ERROR, req, res, err);
@@ -634,9 +636,12 @@ export function createRedirectHandler(res) {
  * @param {Function} onDone - Done callback
  * @returns {Function} Send handler function
  */
-export function createSendHandler(req, res, onReady, onDone) {
-	return (body = EMPTY, status = res.statusCode, headers = {}) =>
-		send(req, res, body, status, headers, onReady, onDone);
+export function createSendHandler(onReady, onDone) {
+	return function (body = EMPTY, status = this.statusCode, headers = {}) {
+		const req = this.req;
+		const res = this;
+		return send(req, res, body, status, headers, onReady, onDone);
+	};
 }
 
 /**
@@ -644,8 +649,10 @@ export function createSendHandler(req, res, onReady, onDone) {
  * @param {Object} res - Response object
  * @returns {Function} Set handler function
  */
-export function createSetHandler(res) {
-	return (arg = {}) => set(res, arg);
+export function createSetHandler() {
+	return function (arg = {}) {
+		return set(this, arg);
+	};
 }
 
 /**
@@ -653,8 +660,10 @@ export function createSetHandler(res) {
  * @param {Object} res - Response object
  * @returns {Function} Status handler function
  */
-export function createStatusHandler(res) {
-	return (arg = INT_200) => status(res, arg);
+export function createStatusHandler() {
+	return function (arg = INT_200) {
+		return status(this, arg);
+	};
 }
 
 /**
