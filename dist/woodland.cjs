@@ -1378,7 +1378,7 @@ function listRoutes(middleware, method = GET.toLowerCase(), type = ARRAY) {
  * Creates a registry object with middleware management methods
  * @param {Set} methods - Set of registered HTTP methods
  * @param {Object|Map} cache - Cache for route results
- * @returns {Object} Registry object with ignore, allowed, routes, register, list methods
+ * @returns {Object} Registry object with ignore, routes, register, list methods
  */
 function createMiddlewareRegistry(methods, cache) {
 	const middleware = new Map();
@@ -2527,19 +2527,6 @@ class Woodland extends node_events.EventEmitter {
 			res.header(X_RESPONSE_TIME, `${msValue}${RESPONSE_TIME_UNIT}`);
 		}
 
-		return this.#onSend(req, res, body, status, headers);
-	}
-
-	/**
-	 * Handles response send event
-	 * @param {Object} req - HTTP request object
-	 * @param {Object} res - HTTP response object
-	 * @param {string} body - Response body
-	 * @param {number} status - HTTP status code
-	 * @param {Object} headers - Response headers
-	 * @returns {Array} Response array
-	 */
-	#onSend(req, res, body, status, headers) {
 		if (status === INT_404) {
 			delete headers[ALLOW];
 			delete headers[ACCESS_CONTROL_ALLOW_METHODS];

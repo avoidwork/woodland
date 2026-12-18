@@ -1049,6 +1049,99 @@ describe("woodland", () => {
 			assert.strictEqual(headersSet["access-control-allow-headers"], "x-custom-header");
 		});
 
+		describe("404 response lifecycle", () => {
+			it("should remove allow header on 404", async () => {
+				const app = woodland();
+				app.get("/test", (req, res) => res.error(404));
+
+				const req = {
+					method: "GET",
+					headers: { host: "example.com" },
+					url: "/test",
+					socket: null,
+				};
+				const removed = [];
+				const res = {
+					statusCode: 200,
+					headersSent: false,
+					setHeader: () => {},
+					set: () => {},
+					getHeader: () => void 0,
+					on: () => {},
+					removeHeader: (name) => removed.push(name),
+					header: () => {},
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					end: () => {},
+				};
+
+				app.route(req, res);
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				assert.ok(removed.includes("allow"));
+			});
+
+			it("should remove access-control-allow-methods header on 404", async () => {
+				const app = woodland({ origins: ["http://example.com"] });
+				app.get("/test", (req, res) => res.error(404));
+
+				const req = {
+					method: "GET",
+					headers: { host: "example.com", origin: "http://example.com" },
+					url: "/test",
+					socket: null,
+				};
+				const removed = [];
+				const res = {
+					statusCode: 200,
+					headersSent: false,
+					setHeader: () => {},
+					set: () => {},
+					getHeader: () => void 0,
+					on: () => {},
+					removeHeader: (name) => removed.push(name),
+					header: () => {},
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					end: () => {},
+				};
+
+				app.route(req, res);
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				assert.ok(removed.includes("access-control-allow-methods"));
+			});
+
+			it("should not remove allow headers on non-404", async () => {
+				const app = woodland();
+				app.get("/test", (req, res) => res.send("ok"));
+
+				const req = {
+					method: "GET",
+					headers: { host: "example.com" },
+					url: "/test",
+					socket: null,
+				};
+				const removed = [];
+				const res = {
+					statusCode: 200,
+					headersSent: false,
+					setHeader: () => {},
+					set: () => {},
+					getHeader: () => void 0,
+					on: () => {},
+					removeHeader: (name) => removed.push(name),
+					header: () => {},
+					writeHead: () => {},
+					getHeaders: () => ({}),
+					end: () => {},
+				};
+
+				app.route(req, res);
+				await new Promise((resolve) => setTimeout(resolve, 50));
+				assert.ok(!removed.includes("allow"));
+				assert.ok(!removed.includes("access-control-allow-methods"));
+			});
+		});
+
 		describe("req.parsed population", () => {
 			it("should populate req.parsed as a URL for a normal request", () => {
 				const app = woodland();
