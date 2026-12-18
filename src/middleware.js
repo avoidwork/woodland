@@ -184,7 +184,7 @@ export function listRoutes(middleware, method = GET.toLowerCase(), type = ARRAY)
  * Creates a registry object with middleware management methods
  * @param {Set} methods - Set of registered HTTP methods
  * @param {Object|Map} cache - Cache for route results
- * @returns {Object} Registry object with ignore, allowed, routes, register, list methods
+ * @returns {Object} Registry object with ignore, routes, register, list methods
  */
 export function createMiddlewareRegistry(methods, cache) {
 	const middleware = new Map();
