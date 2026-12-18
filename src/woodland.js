@@ -596,19 +596,6 @@ export class Woodland extends EventEmitter {
 			res.header(X_RESPONSE_TIME, `${msValue}${RESPONSE_TIME_UNIT}`);
 		}
 
-		return this.#onSend(req, res, body, status, headers);
-	}
-
-	/**
-	 * Handles response send event
-	 * @param {Object} req - HTTP request object
-	 * @param {Object} res - HTTP response object
-	 * @param {string} body - Response body
-	 * @param {number} status - HTTP status code
-	 * @param {Object} headers - Response headers
-	 * @returns {Array} Response array
-	 */
-	#onSend(req, res, body, status, headers) {
 		if (status === INT_404) {
 			delete headers[ALLOW];
 			delete headers[ACCESS_CONTROL_ALLOW_METHODS];
