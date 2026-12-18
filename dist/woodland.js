@@ -1203,11 +1203,8 @@ function reduce(uri, map = new Map(), arg = {}) {
 
 	const middlewareArray = arg.middleware;
 	let paramsFound = arg.params;
-	const values = Array.from(map.values());
-	const len = values.length;
 
-	for (let i = INT_0; i < len; i++) {
-		const middleware = values[i];
+	for (const middleware of map.values()) {
 		middleware.regex.lastIndex = INT_0;
 
 		if (middleware.regex.test(uri)) {
@@ -1365,11 +1362,7 @@ function matches(uri, map, ignored) {
 		return false;
 	}
 
-	const values = Array.from(map.values());
-	const len = values.length;
-
-	for (let i = INT_0; i < len; i++) {
-		const middleware = values[i];
+	for (const middleware of map.values()) {
 		middleware.regex.lastIndex = INT_0;
 
 		if (middleware.regex.test(uri)) {
