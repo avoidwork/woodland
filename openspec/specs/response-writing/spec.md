@@ -1,7 +1,7 @@
 # response-writing Specification
 
 ## Purpose
-TBD - created by archiving change fix-res-cookie-decorate-and-writehead. Update Purpose after archive.
+Defines how Woodland writes response headers. The `writeHead(res, headers)` function merges the passed headers with headers already set on the response object via `res.getHeaders()`, so headers set through `res.setHeader`, `res.header`, or `res.set` are preserved when the response is written.
 ## Requirements
 ### Requirement: writeHead merges headers with existing response headers
 The `writeHead(res, headers)` function MUST merge the passed `headers` argument with headers already set on the response object via `res.getHeaders()`, instead of passing headers directly to `res.writeHead()`.
