@@ -1,7 +1,7 @@
 # cookie-handling Specification
 
 ## Purpose
-TBD - created by archiving change fix-res-cookie-decorate-and-writehead. Update Purpose after archive.
+Defines how Woodland sets and clears cookies on responses. The response object provides `res.cookie(name, value, opts)` to serialize a cookie with attributes (path, domain, maxAge, expires, httpOnly, secure, sameSite, encode) and set it via the `set-cookie` header, and `res.clearCookie(name, opts)` to expire a cookie.
 ## Requirements
 ### Requirement: res.cookie sets a cookie with serialized attributes
 The response object MUST have a `res.cookie(name, value, opts)` method that serializes a cookie and sets it via the `set-cookie` response header.

@@ -1,20 +1,48 @@
 schema: spec-driven
 
-# Project context (optional)
+# Project context
 # This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Woodland is a security-first, high-performance HTTP server framework for Node.js.
+  It extends EventEmitter and is created via the `woodland(config)` factory function.
+
+  Tech stack: Node.js (ES modules, ES2022), npm, oxlint + oxfmt, Node built-in test runner.
+  TypeScript definitions live in types/woodland.d.ts.
+
+  Core modules (src/):
+    - woodland.js: main Woodland class (routing, CORS, request lifecycle, events)
+    - middleware.js: middleware registry, route matching, iterator-based chain
+    - request.js: request parsing, IP extraction, CORS helpers, param extraction
+    - response.js: response handlers (send, json, redirect, error, cookie, set, status), MIME, range
+    - fileserver.js: static file serving with path traversal protection and auto-indexing
+    - logger.js: logging with configurable format/level and Common Log Format support
+    - config.js: configuration validation via jsonschema
+    - constants.js: all HTTP constants, status codes, headers, and magic-value constants
+    - cli.js / cli-utils.js: CLI entry point and argument parsing/validation
+
+  Conventions:
+    - ES modules (import/export), private class fields with `#`, JSDoc for public APIs.
+    - Tabs for indentation, semicolons required, double quotes for imports, single quotes for strings.
+    - All string and numeric literals use constants from constants.js (no magic values).
+    - 100% line coverage enforced by `npm test`; run `npm run build` before pushing.
+    - Conventional Commits; main branch is `master`; never commit directly to master.
+
+  Security principles (OWASP Top 10):
+    - Default deny CORS (empty origins array denies all cross-origin requests).
+    - Path traversal protection via resolve() + boundary check in file serving.
+    - HTML escaping (escapeHtml) to prevent XSS.
+    - IP validation (isValidIP) to prevent header spoofing.
+    - Header injection prevention (type-check header values).
+    - Error message containment (exposeErrorMessages defaults to false).
+    - Body size limiting (bodyLimit) to prevent DoS.
+    - TRACE disabled by default (disableTrace: true) to prevent XST.
+    - Prototype pollution protection via Object.hasOwn() in ETag generation.
 
 # Per-artifact rules (optional)
 # Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Keep proposals under 500 words
+    - Always include a "Non-goals" section
+  tasks:
+    - Break tasks into chunks of max 2 hours
