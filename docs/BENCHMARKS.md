@@ -10,12 +10,12 @@ Woodland delivers **production-grade performance** with a security-first archite
 
 | Metric                      | Result                                       |
 | --------------------------- | -------------------------------------------- |
-| **Framework Throughput**    | ~5,400 req/sec (JSON responses)              |
-| **Routing Performance**     | 3.3M ops/sec (cached)                        |
-| **Middleware Registration** | 28K+ ops/sec                                 |
+| **Framework Throughput**    | ~20,100 req/sec (JSON responses)             |
+| **Routing Performance**     | 5.0M ops/sec (cached)                        |
+| **Middleware Registration** | 39K+ ops/sec                                 |
 | **vs Fastify**              | 80% throughput (with more built-in features) |
-| **vs Node.js HTTP**         | 2% faster                                    |
-| **vs Express.js**           | 9.5% faster                                  |
+| **vs Node.js HTTP**         | 19.7% faster                                 |
+| **vs Express.js**           | 15.3% faster                                 |
 
 ---
 
@@ -28,34 +28,34 @@ Woodland delivers **production-grade performance** with a security-first archite
 - Identical JSON payload: `{message, timestamp, success}`
 - All frameworks configured with logging disabled
 - Random ports on `127.0.0.1`
-- Single run for statistical comparison
+- **5 runs**, mean of the 5 runs reported for statistical comparison
 
 ### Results
 
 | Framework    | Mean (ms)    | Ops/sec   | Relative |
 | ------------ | ------------ | --------- | -------- |
-| Fastify      | 0.1471ms     | 6,799     | 100%     |
-| **Woodland** | **0.1841ms** | **5,432** | **80%**  |
-| Node.js HTTP | 0.1878ms     | 5,326     | 78%      |
-| Express      | 0.2020ms     | 4,949     | 73%      |
+| Fastify      | 0.0401ms     | 24,963    | 100%     |
+| **Woodland** | **0.0497ms** | **20,121** | **81%**  |
+| Express      | 0.0587ms     | 17,047    | 68%      |
+| Node.js HTTP | 0.0619ms     | 16,166    | 65%      |
 
 ### Performance Analysis
 
 **Woodland vs Express.js:**
 
-- ~9.5% faster throughput (5,432 vs 4,949 ops/sec)
+- ~15.3% faster throughput (20,121 vs 17,047 ops/sec)
 - Lower memory overhead (minimal dependencies)
 - Built-in security features (CORS, path validation, HTML escaping) require no middleware
 
 **Woodland vs Raw Node.js:**
 
-- ~2% faster throughput (5,432 vs 5,326 ops/sec)
+- ~19.7% faster throughput (20,121 vs 16,166 ops/sec)
 - Optimized request/response pipeline
 - Built-in security without significant overhead
 
 **Woodland vs Fastify:**
 
-- ~80% of Fastify's raw throughput
+- ~81% of Fastify's raw throughput
 - Trade-off: Woodland includes more built-in features (CORS, file serving, directory indexing, comprehensive logging)
 - Fastify's schema validation and serialization optimizations are specialized; Woodland prioritizes general-purpose HTTP handling with security
 
@@ -74,17 +74,17 @@ Woodland delivers **production-grade performance** with a security-first archite
 
 | Operation                | Mean (ms) | Ops/sec       | Use Case         |
 | ------------------------ | --------- | ------------- | ---------------- |
-| Static route matching    | 0.0003ms  | **3,306,703** | Fixed paths      |
-| Parameter route matching | 0.0003ms  | **3,140,703** | Dynamic paths    |
-| Not found handling       | 0.0003ms  | **3,298,066** | 404 scenarios    |
-| `routes()` - with cache  | 0.0004ms  | **2,630,360** | Route resolution |
-| `routes()` - no cache    | 0.0011ms  | **870,596**   | First lookup     |
+| Static route matching    | 0.0002ms  | **5,000,000** | Fixed paths      |
+| Parameter route matching | 0.0002ms  | **4,545,455** | Dynamic paths    |
+| Not found handling       | 0.0002ms  | **5,000,000** | 404 scenarios    |
+| `routes()` - with cache  | 0.0007ms  | **1,388,889** | Route resolution |
+| `routes()` - no cache    | 0.0007ms  | **1,388,889** | First lookup     |
 
 ### Scalability Implications
 
-At **3.3M ops/sec** for route matching, Woodland can theoretically handle:
+At **5.0M ops/sec** for route matching, Woodland can theoretically handle:
 
-- **3.3 million requests/sec** for simple route checks
+- **5 million requests/sec** for simple route checks
 - Real-world throughput limited by I/O, not routing
 
 **Memory Efficiency:**
@@ -108,29 +108,29 @@ At **3.3M ops/sec** for route matching, Woodland can theoretically handle:
 
 | Operation               | Mean (ms) | Ops/sec    | Use Case           |
 | ----------------------- | --------- | ---------- | ------------------ |
-| `ignore()` middleware   | 0.0349ms  | **28,645** | Global exclusions  |
-| Multiple handlers       | 0.0345ms  | **28,964** | Chained middleware |
-| `always()` registration | 0.0347ms  | **28,842** | Global middleware  |
-| Method-specific         | 0.0352ms  | **28,378** | GET/POST/etc.      |
-| `use()` registration    | 0.0419ms  | **23,841** | Route-specific     |
-| Simple execution        | 0.0443ms  | **22,557** | Single middleware  |
-| Parameter extraction    | 0.0450ms  | **22,203** | `req.params`       |
-| Error handlers          | 0.0471ms  | **21,212** | 4-arg middleware   |
-| Complex execution       | 0.0530ms  | **18,881** | Multi-layer stacks |
-| CORS handling           | 0.0540ms  | **18,509** | Origin validation  |
+| `ignore()` middleware   | 0.0254ms  | **39,370** | Global exclusions  |
+| Multiple handlers       | 0.0252ms  | **39,651** | Chained middleware |
+| `always()` registration | 0.0257ms  | **38,850** | Global middleware  |
+| Method-specific         | 0.0256ms  | **39,002** | GET/POST/etc.      |
+| `use()` registration    | 0.0260ms  | **38,462** | Route-specific     |
+| Simple execution        | 0.0305ms  | **32,808** | Single middleware  |
+| Parameter extraction    | 0.0313ms  | **31,990** | `req.params`       |
+| Error handlers          | 0.0304ms  | **32,873** | 4-arg middleware   |
+| Complex execution       | 0.0326ms  | **30,675** | Multi-layer stacks |
+| CORS handling           | 0.0338ms  | **29,586** | Origin validation  |
 
 ### Middleware Chain Analysis
 
-**Registration Overhead:** Minimal (28K+ ops/sec)
+**Registration Overhead:** Minimal (39K+ ops/sec)
 
 - Registration happens once at startup
 - Negligible impact on request throughput
 
 **Execution Performance:**
 
-- Simple chains: 22K ops/sec
-- Complex stacks (3+ layers): 18K ops/sec
-- Real-world apps typically see 15K-20K ops/sec with 2-4 middleware layers
+- Simple chains: 32K ops/sec
+- Complex stacks (3+ layers): 30K ops/sec
+- Real-world apps typically see 25K-30K ops/sec with 2-4 middleware layers
 
 **Production Recommendation:**
 
@@ -152,16 +152,16 @@ At **3.3M ops/sec** for route matching, Woodland can theoretically handle:
 
 | Function            | Mean (ms) | Ops/sec       | Purpose              |
 | ------------------- | --------- | ------------- | -------------------- |
-| `mime()` - basic    | 0.0003ms  | **3,760,020** | MIME detection       |
-| `ms()`              | 0.0003ms  | **3,551,363** | Time formatting      |
-| `timeOffset()`      | 0.0003ms  | **3,313,068** | Timezone formatting  |
-| `isValidIP()`       | 0.0004ms  | **2,409,731** | IP validation        |
-| `pipeable()`        | 0.0004ms  | **2,459,631** | Stream detection     |
-| `getStatus()`       | 0.0005ms  | **2,103,876** | Status determination |
-| `parse()` - URL     | 0.0005ms  | **2,209,217** | URL parsing          |
-| `reduce()`          | 0.0005ms  | **2,183,258** | Route reduction      |
-| `writeHead()`       | 0.0007ms  | **1,431,694** | Header writing       |
-| `parse()` - request | 0.0007ms  | **1,361,377** | Request parsing      |
+| `mime()` - basic    | 0.0002ms  | **5,000,000** | MIME detection       |
+| `ms()`              | 0.0002ms  | **5,000,000** | Time formatting      |
+| `timeOffset()`      | 0.0002ms  | **5,000,000** | Timezone formatting  |
+| `isValidIP()`       | 0.0003ms  | **3,333,333** | IP validation        |
+| `pipeable()`        | 0.0003ms  | **3,333,333** | Stream detection     |
+| `getStatus()`       | 0.0003ms  | **2,941,176** | Status determination |
+| `parse()` - URL     | 0.0003ms  | **3,333,333** | URL parsing          |
+| `reduce()`          | 0.0004ms  | **2,272,727** | Route reduction      |
+| `writeHead()`       | 0.0005ms  | **1,851,852** | Header writing       |
+| `parse()` - request | 0.0004ms  | **2,500,000** | Request parsing      |
 
 ### Utility Performance Implications
 
@@ -197,20 +197,20 @@ At **3.3M ops/sec** for route matching, Woodland can theoretically handle:
 
 | Scenario             | Mean (ms) | Ops/sec    | Description                |
 | -------------------- | --------- | ---------- | -------------------------- |
-| Server startup       | 0.0478ms  | **20,920** | App initialization         |
-| DELETE requests      | 0.1290ms  | **7,753**  | Idempotent operations      |
-| Complex middleware   | 0.1468ms  | **6,811**  | Multi-layer stacks         |
-| Nested parameterized | 0.1664ms  | **6,008**  | `/users/:id/posts/:postId` |
-| Parameterized routes | 0.1626ms  | **6,149**  | `/users/:id`               |
-| Error handling       | 0.1649ms  | **6,065**  | `res.error()`              |
-| 404 handling         | 0.1646ms  | **6,074**  | Not found                  |
-| JSON response        | 0.1680ms  | **5,952**  | `res.json()`               |
-| Simple GET           | 0.1794ms  | **5,574**  | Basic responses            |
-| Middleware chain     | 0.1826ms  | **5,476**  | 2-3 layer stacks           |
-| Mixed workload       | 0.2062ms  | **4,848**  | Varied response types      |
-| PUT requests         | 0.2151ms  | **4,650**  | Resource updates           |
-| POST requests        | 0.2218ms  | **4,508**  | Resource creation          |
-| Large response       | 1.5014ms  | **666**    | 1,000-item JSON array      |
+| Server startup       | 0.0359ms  | **27,855** | App initialization         |
+| DELETE requests      | 0.0416ms  | **24,038** | Idempotent operations      |
+| Complex middleware   | 0.0459ms  | **21,777** | Multi-layer stacks         |
+| Nested parameterized | 0.0440ms  | **22,738** | `/users/:id/posts/:postId` |
+| Parameterized routes | 0.0437ms  | **22,862** | `/users/:id`               |
+| Error handling       | 0.0501ms  | **19,976** | `res.error()`              |
+| 404 handling         | 0.0523ms  | **19,135** | Not found                  |
+| JSON response        | 0.0451ms  | **22,183** | `res.json()`               |
+| Simple GET           | 0.0485ms  | **20,619** | Basic responses            |
+| Middleware chain     | 0.0643ms  | **15,542** | 2-3 layer stacks           |
+| Mixed workload       | 0.0654ms  | **15,291** | Varied response types      |
+| PUT requests         | 0.0706ms  | **14,164** | Resource updates           |
+| POST requests        | 0.0665ms  | **15,047** | Resource creation          |
+| Large response       | 0.8143ms  | **1,228**  | 1,000-item JSON array      |
 
 ### Real-World Throughput Estimates
 
@@ -218,17 +218,17 @@ Based on benchmark data, a single Woodland instance can handle:
 
 | Workload Type    | Estimated RPS | Hardware                |
 | ---------------- | ------------- | ----------------------- |
-| Simple JSON API  | 5,000-6,000   | 2 vCPU, 2GB RAM         |
-| REST API (CRUD)  | 4,000-5,000   | 2 vCPU, 2GB RAM         |
-| Middleware-heavy | 2,000-4,000   | 4 vCPU, 4GB RAM         |
-| File serving     | 16,000+       | Depends on disk I/O     |
-| Static content   | 18,000+       | With autoIndex disabled |
+| Simple JSON API  | 18,000-22,000 | 2 vCPU, 2GB RAM         |
+| REST API (CRUD)  | 14,000-18,000 | 2 vCPU, 2GB RAM         |
+| Middleware-heavy | 10,000-15,000 | 4 vCPU, 4GB RAM         |
+| File serving     | 9,000-11,000  | Depends on disk I/O     |
+| Static content   | 11,000+       | With autoIndex disabled |
 
 **Horizontal Scaling:**
 
 - Stateless design enables infinite horizontal scaling
 - Load balancer distribution: linear scaling
-- 10 instances = 50,000-60,000 RPS for JSON APIs
+- 10 instances = 180,000-220,000 RPS for JSON APIs
 
 ---
 
@@ -245,28 +245,28 @@ Based on benchmark data, a single Woodland instance can handle:
 
 | Operation          | Mean (ms) | Ops/sec    | File Type         |
 | ------------------ | --------- | ---------- | ----------------- |
-| `files()` setup    | 0.0352ms  | **28,399** | Static config     |
-| Stream with ETags  | 0.0383ms  | **26,135** | Cached responses  |
-| ETag generation    | 0.0346ms  | **28,893** | Cache validation  |
-| Stream (no ETags)  | 0.0380ms  | **26,310** | Fresh content     |
-| Stream (small)     | 0.0367ms  | **27,230** | < 1KB             |
-| HEAD requests      | 0.0562ms  | **17,783** | Metadata only     |
-| Directory redirect | 0.0540ms  | **18,511** | Trailing slash    |
-| Not found          | 0.0624ms  | **16,023** | 404 handling      |
-| OPTIONS requests   | 0.0641ms  | **15,599** | Preflight         |
-| Small file         | 0.0703ms  | **14,231** | < 1KB             |
-| Range request      | 0.0717ms  | **13,946** | Partial content   |
-| Large file         | 0.0609ms  | **16,429** | 100KB             |
-| Autoindex          | 0.1102ms  | **9,076**  | Directory listing |
-| Directory          | 0.1086ms  | **9,209**  | Folder listing    |
+| `files()` setup    | 0.0255ms  | **39,154** | Static config     |
+| Stream with ETags  | 0.0275ms  | **36,364** | Cached responses  |
+| ETag generation    | 0.0255ms  | **39,216** | Cache validation  |
+| Stream (no ETags)  | 0.0267ms  | **37,425** | Fresh content     |
+| Stream (small)     | 0.0280ms  | **35,765** | < 1KB             |
+| HEAD requests      | 0.0917ms  | **10,908** | Metadata only     |
+| Directory redirect | 0.0905ms  | **11,045** | Trailing slash    |
+| Not found          | 0.1327ms  | **7,537**  | 404 handling      |
+| OPTIONS requests   | 0.0927ms  | **10,783** | Preflight         |
+| Small file         | 0.1001ms  | **9,988**  | < 1KB             |
+| Range request      | 0.1033ms  | **9,684**  | Partial content   |
+| Large file         | 0.1018ms  | **9,827**  | 100KB             |
+| Autoindex          | 0.2892ms  | **3,458**  | Directory listing |
+| Directory          | 0.2905ms  | **3,442**  | Folder listing    |
 
 ### Static Content Serving
 
 **High-Performance Scenarios:**
 
-- Small files (< 1KB): 14K ops/sec
-- Large files (100KB): 16K ops/sec
-- Streaming with ETags: 26K ops/sec (304 Not Modified)
+- Small files (< 1KB): 10K ops/sec
+- Large files (100KB): 10K ops/sec
+- Streaming with ETags: 36K ops/sec (304 Not Modified)
 
 **Production Deployment:**
 
@@ -282,9 +282,9 @@ Based on benchmark data, a single Woodland instance can handle:
 
 | Metric           | Conservative | Aggressive   |
 | ---------------- | ------------ | ------------ |
-| JSON API RPS     | 4,000        | 6,000        |
-| REST API RPS     | 3,000        | 5,000        |
-| Static files RPS | 14,000       | 18,000       |
+| JSON API RPS     | 18,000       | 22,000       |
+| REST API RPS     | 14,000       | 18,000       |
+| Static files RPS | 9,000        | 11,000       |
 | Memory footprint | 50MB         | 100MB        |
 | CPU utilization  | 20% (2 vCPU) | 60% (2 vCPU) |
 
@@ -294,9 +294,9 @@ For **100,000 RPS** target:
 
 | Configuration           | Instances | Total RPS | Redundancy                   |
 | ----------------------- | --------- | --------- | ---------------------------- |
-| JSON API (conservative) | 25        | 100,000   | 5-instance failure tolerance |
-| JSON API (aggressive)   | 20        | 120,000   | 4-instance failure tolerance |
-| Static files            | 7         | 126,000   | 2-instance failure tolerance |
+| JSON API (conservative) | 6         | 108,000   | 2-instance failure tolerance |
+| JSON API (aggressive)   | 5         | 110,000   | 2-instance failure tolerance |
+| Static files            | 10        | 90,000    | 3-instance failure tolerance |
 
 **Recommendation:** Start with 3-5 instances, scale horizontally based on monitoring.
 
@@ -330,7 +330,7 @@ For **100,000 RPS** target:
 - **Runtime:** Node.js 22.x
 - **Iterations:** 1,000 per benchmark
 - **Warmup:** 100 iterations
-- **Run:** Single execution for comparison
+- **Run:** 5 executions, mean reported
 
 ### Running Benchmarks
 
@@ -402,6 +402,7 @@ node benchmark.js -i 2000 -w 200
    ```
 
 2. **Use ETags for caching:**
+
    ```javascript
    const app = woodland({ etags: true });
    // Automatic 304 Not Modified for cached resources
@@ -413,16 +414,16 @@ node benchmark.js -i 2000 -w 200
 
 Woodland delivers **production-grade performance** suitable for:
 
-- **High-traffic APIs:** 5,000+ RPS per instance for JSON responses
+- **High-traffic APIs:** 20,000+ RPS per instance for JSON responses
 - **Real-time services:** Sub-millisecond routing for WebSocket gateways
 - **Microservices:** Lightweight footprint with minimal overhead
-- **Static content:** 14K+ RPS for file serving
+- **Static content:** 10K+ RPS for file serving
 - **Enterprise applications:** Built-in features reduce dependency complexity
 
 **Key Takeaways:**
 
-1. Woodland is **9.5% faster than Express.js** with more built-in features
-2. Routing performance (**3.3M ops/sec**) is not a bottleneck at any scale
+1. Woodland is **15.3% faster than Express.js** with more built-in features
+2. Routing performance (**5.0M ops/sec**) is not a bottleneck at any scale
 3. Utility functions execute in **sub-microsecond** time
 4. Horizontal scaling enables **100K+ RPS** with modest infrastructure
 5. Memory-efficient design enables high density deployments
@@ -432,7 +433,7 @@ For mission-critical services requiring maximum throughput, Woodland provides th
 
 ---
 
-_Last updated: March 2026_
-_Benchmark version: 3.0_
-_Framework version: 21.0.10_
+_Last updated: December 2026_
+_Benchmark version: 4.0_
+_Framework version: 22.4.0_
 _Test framework: Node.js 22.x_
