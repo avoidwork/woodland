@@ -471,7 +471,7 @@ function pipeable(method, arg) {
  */
 function writeHead(res, headers) {
 	const mergeable = headers !== null && typeof headers === OBJECT;
-	if (mergeable) {
+	if (mergeable && Object.keys(headers).length > INT_0) {
 		const existing = res.getHeaders && typeof res.getHeaders === FUNCTION ? res.getHeaders() : {};
 		const merged =
 			existing && typeof existing === OBJECT ? { ...existing, ...headers } : { ...headers };
