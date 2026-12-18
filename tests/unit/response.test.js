@@ -794,6 +794,178 @@ describe("response", () => {
 		});
 	});
 
+	describe("send extracted paths", () => {
+		it("should handle pipeable body with invalid range (416)", () => {
+			let errorCalled = false;
+			const streamObj = {
+				on: (event, handler) => {
+					if (event === "error") {
+						streamObj._errorHandler = handler;
+					}
+					return streamObj;
+				},
+				destroy: () => {},
+				pipe: () => {},
+			};
+			const req = {
+				method: "GET",
+				headers: { range: "bytes=999-1000" },
+			};
+			const res = {
+				headersSent: false,
+				statusCode: 200,
+				getHeaders: () => ({}),
+				header: () => {},
+				removeHeader: () => {},
+				writeHead: () => {},
+				error: () => {
+					errorCalled = true;
+				},
+			};
+
+			send(
+				req,
+				res,
+				streamObj,
+				200,
+				{},
+				(_req, _res, body, status, headers) => [body, status, headers],
+				() => {},
+			);
+
+			assert.strictEqual(errorCalled, true);
+		});
+
+		it("should handle pipeable body with invalid range after headers sent", () => {
+			let destroyCalled = false;
+			let endCalled = false;
+			const streamObj = {
+				on: (event, handler) => {
+					if (event === "error") {
+						streamObj._errorHandler = handler;
+					}
+					return streamObj;
+				},
+				destroy: () => {
+					destroyCalled = true;
+				},
+				pipe: () => {},
+			};
+			const req = {
+				method: "GET",
+				headers: { range: "bytes=999-1000" },
+			};
+			const res = {
+				headersSent: false,
+				statusCode: 200,
+				getHeaders: () => ({}),
+				header: () => {},
+				removeHeader: () => {},
+				writeHead: () => {},
+				writableEnded: false,
+				end: () => {
+					endCalled = true;
+				},
+				error: () => {},
+			};
+
+			send(
+				req,
+				res,
+				streamObj,
+				200,
+				{},
+				(_req, _res, body, status, headers) => {
+					res.headersSent = true;
+					return [body, status, headers];
+				},
+				() => {},
+			);
+
+			assert.strictEqual(destroyCalled, true);
+			assert.strictEqual(endCalled, true);
+		});
+
+		it("should handle plain body with invalid range (416)", () => {
+			let errorCalled = false;
+			const req = {
+				method: "GET",
+				headers: { range: "bytes=999-1000" },
+			};
+			const res = {
+				headersSent: false,
+				statusCode: 200,
+				header: () => {},
+				removeHeader: () => {},
+				error: () => {
+					errorCalled = true;
+				},
+			};
+
+			send(
+				req,
+				res,
+				"short",
+				200,
+				{},
+				(_req, _res, body, status, headers) => [body, status, headers],
+				() => {},
+			);
+
+			assert.strictEqual(errorCalled, true);
+		});
+
+		it("should handle empty body", () => {
+			let onDoneCalled = false;
+			const req = { method: "GET", headers: {} };
+			const res = {
+				headersSent: false,
+				statusCode: 200,
+				header: () => {},
+				removeHeader: () => {},
+			};
+
+			send(
+				req,
+				res,
+				"",
+				200,
+				{},
+				(_req, _res, body, status, headers) => [body, status, headers],
+				(_req, _res, _body, _headers) => {
+					onDoneCalled = true;
+				},
+			);
+
+			assert.strictEqual(onDoneCalled, true);
+		});
+
+		it("should handle HEAD request with plain body", () => {
+			let onDoneCalled = false;
+			const req = { method: "HEAD", headers: {} };
+			const res = {
+				headersSent: false,
+				statusCode: 200,
+				header: () => {},
+				removeHeader: () => {},
+			};
+
+			send(
+				req,
+				res,
+				"test body",
+				200,
+				{},
+				(_req, _res, body, status, headers) => [body, status, headers],
+				(_req, _res, _body, _headers) => {
+					onDoneCalled = true;
+				},
+			);
+
+			assert.strictEqual(onDoneCalled, true);
+		});
+	});
+
 	describe("set", () => {
 		it("should set headers from plain object", () => {
 			const headersSet = {};

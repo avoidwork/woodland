@@ -617,6 +617,81 @@ function redirect(res, uri, perm = true) {
 }
 
 /**
+ * Sends a pipeable body (stream) to the response
+ * @param {Object} req - Request object
+ * @param {Object} res - Response object
+ * @param {Object} body - Pipeable body
+ * @param {number} status - HTTP status code
+ * @param {Object} headers - Response headers
+ */
+function sendPipeable(req, res, body, status, headers) {
+	if (req.range === void 0) {
+		res.statusCode = status;
+	}
+	writeHead(res, headers);
+	body
+		.on(ERROR, (_err) => {
+			if (!res.headersSent) {
+				res.error(INT_500);
+			} else {
+				// Headers already sent, destroy stream and end response
+				body.destroy();
+				if (!res.writableEnded) {
+					res.end();
+				}
+			}
+		})
+		.pipe(res);
+}
+
+/**
+ * Handles an unsatisfiable range request for a pipeable body
+ * @param {Object} res - Response object
+ * @param {Object} body - Pipeable body
+ */
+function sendPipeableRange(res, body) {
+	if (!res.headersSent) {
+		res.error(INT_416);
+	} else {
+		body.destroy();
+		if (!res.writableEnded) {
+			res.end();
+		}
+	}
+}
+
+/**
+ * Sends a plain (non-pipeable) body, handling range requests
+ * @param {Object} req - Request object
+ * @param {Object} res - Response object
+ * @param {*} body - Response body
+ * @param {number} status - HTTP status code
+ * @param {Object} headers - Response headers
+ * @param {Function} onDone - Done handler
+ */
+function sendBody(req, res, body, status, headers, onDone) {
+	if (body !== null && typeof body !== STRING && typeof body[TO_STRING] === FUNCTION) {
+		body = body.toString();
+	}
+
+	if (req.headers.range !== void 0) {
+		const buffered = Buffer.from(body);
+		const byteLength = buffered.length;
+
+		[headers] = partialHeaders(req, res, byteLength, status, headers);
+		if (req.range !== void 0) {
+			const rangeBuffer = buffered.slice(req.range.start, req.range.end + INT_1);
+			onDone(req, res, rangeBuffer.toString(), headers);
+		} else {
+			res.error(INT_416);
+		}
+	} else {
+		res.statusCode = status;
+		onDone(req, res, body, headers);
+	}
+}
+
+/**
  * Send response handler
  * @param {Object} req - Request object
  * @param {Object} res - Response object
@@ -638,59 +713,16 @@ function send(
 	if (!res.headersSent) {
 		[body, status, headers] = onReady(req, res, body, status, headers);
 
-		const method = req.method;
 		const rangeHeader = req.headers.range;
-		const isPipeable = pipeable(method, body);
 
-		if (isPipeable) {
+		if (pipeable(req.method, body)) {
 			if (rangeHeader === void 0 || req.range !== void 0) {
-				if (req.range === void 0) {
-					res.statusCode = status;
-				}
-				writeHead(res, headers);
-				body
-					.on(ERROR, (_err) => {
-						if (!res.headersSent) {
-							res.error(INT_500);
-						} else {
-							// Headers already sent, destroy stream and end response
-							body.destroy();
-							if (!res.writableEnded) {
-								res.end();
-							}
-						}
-					})
-					.pipe(res);
+				sendPipeable(req, res, body, status, headers);
 			} else {
-				if (!res.headersSent) {
-					res.error(INT_416);
-				} else {
-					body.destroy();
-					if (!res.writableEnded) {
-						res.end();
-					}
-				}
+				sendPipeableRange(res, body);
 			}
 		} else {
-			if (body !== null && typeof body !== STRING && typeof body[TO_STRING] === FUNCTION) {
-				body = body.toString();
-			}
-
-			if (rangeHeader !== void 0) {
-				const buffered = Buffer.from(body);
-				const byteLength = buffered.length;
-
-				[headers] = partialHeaders(req, res, byteLength, status, headers);
-				if (req.range !== void 0) {
-					const rangeBuffer = buffered.slice(req.range.start, req.range.end + INT_1);
-					onDone(req, res, rangeBuffer.toString(), headers);
-				} else {
-					res.error(INT_416);
-				}
-			} else {
-				res.statusCode = status;
-				onDone(req, res, body, headers);
-			}
+			sendBody(req, res, body, status, headers, onDone);
 		}
 	}
 }
