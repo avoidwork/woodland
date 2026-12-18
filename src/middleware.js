@@ -181,53 +181,6 @@ export function listRoutes(middleware, method = GET.toLowerCase(), type = ARRAY)
 }
 
 /**
- * Checks if any non-ignored handler matches a URI for a given method map
- * @param {string} uri - The URI to match against
- * @param {Map} map - Map of middleware handlers
- * @param {Set} ignored - Set of ignored middleware functions
- * @returns {boolean} True if a non-ignored handler matches
- */
-function matches(uri, map, ignored) {
-	if (!map.size) {
-		return false;
-	}
-
-	for (const middleware of map.values()) {
-		middleware.regex.lastIndex = INT_0;
-
-		if (middleware.regex.test(uri)) {
-			const handlers = middleware.handlers;
-			const handlerLen = handlers.length;
-
-			for (let j = INT_0; j < handlerLen; j++) {
-				if (!ignored.has(handlers[j])) {
-					return true;
-				}
-			}
-		}
-	}
-
-	return false;
-}
-
-/**
- * Checks if a method is allowed for a given URI
- * @param {Map} middleware - Map of middleware by method
- * @param {Set} ignored - Set of ignored middleware functions
- * @param {Object|Map} cache - Cache for route results
- * @param {string} method - HTTP method
- * @param {string} uri - The URI to check
- * @param {boolean} [override=false] - Whether to override cache
- * @returns {boolean} True if allowed
- */
-export function checkAllowed(middleware, ignored, _cache, method, uri, _override = false) {
-	return (
-		matches(uri, middleware.get(WILDCARD) ?? new Map(), ignored) ||
-		(method !== WILDCARD && matches(uri, middleware.get(method) ?? new Map(), ignored))
-	);
-}
-
-/**
  * Creates a registry object with middleware management methods
  * @param {Set} methods - Set of registered HTTP methods
  * @param {Object|Map} cache - Cache for route results
@@ -241,7 +194,6 @@ export function createMiddlewareRegistry(methods, cache) {
 		ignore: (f) => {
 			ignored.add(f);
 		},
-		allowed: (m, u, o) => checkAllowed(middleware, ignored, cache, m, u, o),
 		routes: (u, m, o) => computeRoutes(middleware, ignored, u, m, cache, o),
 		register: (p, ...fns) => registerMiddleware(middleware, ignored, methods, p, ...fns),
 		list: (m, t) => listRoutes(middleware, m, t),

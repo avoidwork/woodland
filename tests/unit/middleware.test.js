@@ -6,7 +6,6 @@ import {
 	createMiddlewareRegistry,
 	computeRoutes,
 	listRoutes,
-	checkAllowed,
 	registerMiddleware,
 } from "../../src/middleware.js";
 
@@ -252,7 +251,6 @@ describe("middleware", () => {
 			const registry = createMiddlewareRegistry(methods, cache);
 
 			assert.ok(registry.ignore);
-			assert.ok(registry.allowed);
 			assert.ok(registry.routes);
 			assert.ok(registry.register);
 			assert.ok(registry.list);
@@ -318,21 +316,6 @@ describe("middleware", () => {
 
 				const result = registry.routes("/test", "GET");
 				assert.strictEqual(result.visible, 0);
-			});
-		});
-
-		describe("allowed", () => {
-			it("should return true for allowed route", () => {
-				const registry = createMiddlewareRegistry(methods, cache);
-				registry.register("/test", () => {});
-
-				assert.strictEqual(registry.allowed("GET", "/test"), true);
-			});
-
-			it("should return false for non-allowed route", () => {
-				const registry = createMiddlewareRegistry(methods, cache);
-
-				assert.strictEqual(registry.allowed("GET", "/nonexistent"), false);
 			});
 		});
 
@@ -526,51 +509,6 @@ describe("middleware", () => {
 
 			assert.strictEqual(typeof result, "object");
 			assert.strictEqual(Object.keys(result).length, 0);
-		});
-	});
-
-	describe("checkAllowed", () => {
-		let middleware, ignored, cache;
-
-		beforeEach(() => {
-			middleware = new Map();
-			ignored = new Set();
-			cache = new Map();
-			middleware.set("GET", new Map());
-		});
-
-		it("should return true for allowed route", () => {
-			middleware.get("GET").set("/test", {
-				handlers: [() => {}],
-				regex: /^\/test$/,
-				params: false,
-			});
-
-			const result = checkAllowed(middleware, ignored, cache, "GET", "/test");
-
-			assert.strictEqual(result, true);
-		});
-
-		it("should return false for non-allowed route", () => {
-			const result = checkAllowed(middleware, ignored, cache, "GET", "/nonexistent");
-
-			assert.strictEqual(result, false);
-		});
-
-		it("should return false when route is ignored", () => {
-			const handler = () => {};
-
-			middleware.get("GET").set("/test", {
-				handlers: [handler],
-				regex: /^\/test$/,
-				params: false,
-			});
-
-			ignored.add(handler);
-
-			const result = checkAllowed(middleware, ignored, cache, "GET", "/test");
-
-			assert.strictEqual(result, false);
 		});
 	});
 
