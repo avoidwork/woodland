@@ -270,7 +270,7 @@ export class Woodland extends EventEmitter {
 			const methodSet = new Set();
 
 			for (const method of this.#methods) {
-				if (this.#middleware.allowed(method, uri, override)) {
+				if (this.#middleware.routes(uri, method, override).visible > INT_0) {
 					methodSet.add(method);
 				}
 			}

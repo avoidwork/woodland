@@ -650,6 +650,106 @@ describe("woodland", () => {
 			assert.ok(called);
 		});
 
+		describe("allow header", () => {
+			const makeRes = () => ({
+				statusCode: 200,
+				setHeader: () => {},
+				getHeader: () => void 0,
+				writeHead: () => {},
+				getHeaders: () => ({}),
+				on: () => {},
+				end: () => {},
+				error: () => {},
+				set: () => {},
+				send: () => {},
+				removeHeader: () => {},
+				header: () => {},
+			});
+
+			it("should include GET, HEAD, OPTIONS for a GET route", () => {
+				const app = woodland();
+				app.get("/test", () => {});
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "GET, HEAD, OPTIONS");
+			});
+
+			it("should include OPTIONS and POST for a POST route", () => {
+				const app = woodland();
+				app.post("/test", () => {});
+				const req = {
+					method: "POST",
+					headers: { host: "example.com" },
+					url: "/test",
+					socket: null,
+				};
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "OPTIONS, POST");
+			});
+
+			it("should include all registered methods sorted for multiple routes", () => {
+				const app = woodland();
+				app.get("/test", () => {});
+				app.post("/test", () => {});
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "GET, HEAD, OPTIONS, POST");
+			});
+
+			it("should be empty for a method with no matching route", () => {
+				const app = woodland();
+				app.get("/test", () => {});
+				const req = {
+					method: "GET",
+					headers: { host: "example.com" },
+					url: "/other",
+					socket: null,
+				};
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "");
+			});
+
+			it("should be empty for an empty route table", () => {
+				const app = woodland();
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "");
+			});
+
+			it("should not count ignored middleware as allowed", () => {
+				const app = woodland();
+				const handler = () => {};
+				app.get("/test", handler);
+				app.ignore(handler);
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "");
+			});
+
+			it("should include wildcard routes for registered methods", () => {
+				const app = woodland();
+				app.get("/test", () => {});
+				app.always(() => {});
+				const req = { method: "GET", headers: { host: "example.com" }, url: "/test", socket: null };
+
+				app.route(req, makeRes());
+
+				assert.strictEqual(req.allow, "GET, HEAD, OPTIONS");
+			});
+		});
+
 		it("should delegate to file server in serve", async () => {
 			// Verify the serve method exists
 			const app = woodland();
