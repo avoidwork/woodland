@@ -65,18 +65,18 @@
   "dependencies": {
     "jsonschema": "^1.5.0",
     "mime-db": "^1.54.0",
-    "precise": "^5.0.1",
-    "tiny-coerce": "^3.2.0",
-    "tiny-etag": "^4.0.5",
+    "precise": "^5.0.2",
+    "tiny-coerce": "^4.0.0",
+    "tiny-etag": "^4.0.6",
     "tiny-lru": "^13.1.1"
   },
   "devDependencies": {
     "auto-changelog": "^2.7.0",
     "husky": "^9.1.7",
-    "oxfmt": "^0.83.0",
-    "oxlint": "^1.98.0",
-    "rimraf": "^6.1.5",
-    "rollup": "^5.0.2"
+    "oxfmt": "^0.85.0",
+    "oxlint": "^1.100.0",
+    "rimraf": "^6.1.7",
+    "rollup": "^5.2.1"
   },
   "engines": {
     "node": ">=17.0.0"
