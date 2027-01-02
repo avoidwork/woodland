@@ -1,7 +1,7 @@
 /**
  * woodland
  *
- * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
+ * @copyright 2027 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
  * @version 22.4.2
  */
@@ -2102,7 +2102,7 @@ class Woodland extends node_events.EventEmitter {
 		this.#disableTrace = validated.disableTrace;
 		this.#digit = validated.digit;
 		this.#etags = validated.etags
-			? Object.freeze(tinyEtag.etag({ cacheSize: validated.cacheSize, cacheTTL: validated.cacheTTL }))
+			? tinyEtag.etag({ cacheSize: validated.cacheSize, cacheTTL: validated.cacheTTL })
 			: null;
 		this.#exposeErrorMessages = validated.exposeErrorMessages;
 		this.#indexes = [...validated.indexes];

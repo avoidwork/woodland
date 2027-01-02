@@ -2,7 +2,7 @@
 /**
  * woodland
  *
- * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
+ * @copyright 2027 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
  * @version 22.4.2
  */

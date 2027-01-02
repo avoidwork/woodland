@@ -94,4 +94,24 @@ describe("server integration", () => {
 			safeOrigin,
 		);
 	});
+
+	it("should serve requests with etags enabled without throwing on sequence increment", async () => {
+		const app = woodland({ logging: { enabled: false }, etags: true });
+
+		app.get("/", (req, res) => {
+			res.send("ok");
+		});
+
+		const baseUrl = await setupServer(app);
+
+		// First request triggers the finish handler that increments the
+		// etag instance's sequence counter. If the instance is frozen,
+		// this throws "Cannot assign to read only property 'sequence'".
+		const response = await fetch(baseUrl, {
+			headers: { Host: "localhost" },
+		});
+
+		assert.strictEqual(response.status, 200);
+		assert.strictEqual(await response.text(), "ok");
+	});
 });
