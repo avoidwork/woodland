@@ -139,7 +139,7 @@ export class Woodland extends EventEmitter {
 		this.#disableTrace = validated.disableTrace;
 		this.#digit = validated.digit;
 		this.#etags = validated.etags
-			? Object.freeze(etag({ cacheSize: validated.cacheSize, cacheTTL: validated.cacheTTL }))
+			? etag({ cacheSize: validated.cacheSize, cacheTTL: validated.cacheTTL })
 			: null;
 		this.#exposeErrorMessages = validated.exposeErrorMessages;
 		this.#indexes = [...validated.indexes];
